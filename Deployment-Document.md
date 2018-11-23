@@ -5,9 +5,7 @@ $ lsb_release -a
 ```
 ![os-check](uploads/os-check-18-11-22_974_704.png)
 
-{% assign download-url-base = "" %}
-
-# Install and verify ubuntu
+# Install and verify docker 
 
 1.  Update the `apt` package index:
 
@@ -74,3 +72,38 @@ $ lsb_release -a
     ```bash
     $ sudo docker run hello-world
     ```
+    output should be following
+
+    ![docker-verification](uploads/docker-verification-18-11-22_974_704.png)
+
+
+# Verify that docker can run as non-root user  
+
+
+1.  Create the `docker` group.
+
+    ```bash
+    $ sudo groupadd docker
+    ```
+
+2.  Add your user to the `docker` group.
+
+    ```bash
+    $ sudo usermod -aG docker $USER
+    ```
+
+3.  Log out and log back in so that your group membership is re-evaluated.
+
+    If testing on a virtual machine, it may be necessary to restart the virtual machine for changes to take effect.
+
+    On a desktop Linux environment such as ubuntu, log out of your session completely and then log back in.
+
+4.  Verify that you can run `docker` commands without `sudo`.
+
+    ```bash
+    $ docker run hello-world
+    ```
+
+    output should be like following
+
+    ![docker-non-root-verify](uploads/docker-non-root-verify-18-11-22_974_704.png)
