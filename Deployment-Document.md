@@ -1,10 +1,9 @@
 # Prerequisites
-* ubuntu 18.04 (can be verified by running following command in terminal the output should be as screenshot)
+## verify ubuntu 18.04 x64, git (anyversion above 2.17.1, should work)
     ```bash
-    $ lsb_release -a
+    $ echo "Ubuntu Release" ; lsb_release -rs; echo "Processor Architecture"; uname -i; git --version 
     ```
     ![os-check](uploads/os-check-18-11-22_974_704.png)
-* git command line client 
 
 
 
