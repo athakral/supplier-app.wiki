@@ -2,10 +2,10 @@
 
 ## Verify ubuntu 18.04 x64, git (anyversion above 2.17.1, should work)
 
-    ```bash
-    $ echo "Ubuntu Release" ; lsb_release -rs; echo "Processor Architecture"; uname -i; git --version 
-    ```
-    ![os-check](uploads/os-check-18-11-22_974_704.png)
+```bash
+$ echo "Ubuntu Release" ; lsb_release -rs; echo "Processor Architecture"; uname -i; git --version 
+```
+![os-check](uploads/os-check-18-11-22_974_704.png)
 
 
 
