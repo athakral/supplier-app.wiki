@@ -1,9 +1,12 @@
 # Prerequisites
-ubuntu 18.04 (can be verified by running following command in terminal the output should be as screenshot)
-```bash
-$ lsb_release -a
-```
-![os-check](uploads/os-check-18-11-22_974_704.png)
+* ubuntu 18.04 (can be verified by running following command in terminal the output should be as screenshot)
+    ```bash
+    $ lsb_release -a
+    ```
+    ![os-check](uploads/os-check-18-11-22_974_704.png)
+* git command line client 
+
+
 
 # Install and verify docker 
 
