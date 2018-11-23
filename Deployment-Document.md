@@ -123,9 +123,7 @@ $ echo "Ubuntu Release" ; lsb_release -rs; echo "Processor Architecture"; uname 
     ```
 
     > Use the latest Compose release number in the download command.
-    >
-    The above command is an _example_, and it may become out-of-date. To ensure you have the latest version, check the [Compose repository release page on GitHub](https://github.com/docker/compose/releases){: target="_blank" class="_"}.
-    {: .important}
+    > The above command is an _example_, and it may become out-of-date. To ensure you have the latest version, check the [Compose repository release page on GitHub](https://github.com/docker/compose/releases)
 
 2.  Apply executable permissions to the binary:
 
