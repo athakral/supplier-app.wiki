@@ -111,3 +111,55 @@ $ echo "Ubuntu Release" ; lsb_release -rs; echo "Processor Architecture"; uname 
     output should be like following
 
     ![docker-non-root-verify](uploads/docker-non-root-verify-18-11-22_974_704.png)
+
+
+# Install Docker Compose
+
+
+1.  Run this command to download the latest version of Docker Compose:
+
+    ```bash
+    sudo curl -L "https://github.com/docker/compose/releases/download/1.23.1/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+    ```
+
+    > Use the latest Compose release number in the download command.
+    >
+    The above command is an _example_, and it may become out-of-date. To ensure you have the latest version, check the [Compose repository release page on GitHub](https://github.com/docker/compose/releases){: target="_blank" class="_"}.
+    {: .important}
+
+2.  Apply executable permissions to the binary:
+
+    ```bash
+    sudo chmod +x /usr/local/bin/docker-compose
+    ```
+3.  Test the installation.
+
+    ```bash
+    $ docker-compose --version
+    ```
+
+
+
+#  Test multi-container deployment on local machine
+
+1. Clone application's source code
+
+    ```bash
+    $ git clone git@gitlab.com:awesome-dj/supplier-app.git
+
+    ```
+2. Checkout the branch
+
+    ```bash
+    $ git checkout -b docker-compose-modifications
+
+    ```
+3. Run docker-compose
+
+    ```bash
+    $ docker-compse up
+
+    ```
+    go to http://localhost:3200/login and you should see following up and running
+
+    ![localhost-3200](uploads/localhost-3200.png)
