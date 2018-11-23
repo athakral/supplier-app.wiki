@@ -1,5 +1,7 @@
 # Prerequisites
-## verify ubuntu 18.04 x64, git (anyversion above 2.17.1, should work)
+
+## Verify ubuntu 18.04 x64, git (anyversion above 2.17.1, should work)
+
     ```bash
     $ echo "Ubuntu Release" ; lsb_release -rs; echo "Processor Architecture"; uname -i; git --version 
     ```
