@@ -199,18 +199,19 @@ $ echo "Ubuntu Release" ; lsb_release -rs; echo "Processor Architecture"; uname 
     ![azure-login](uploads/azure-login-18-11-23_974_704.png)
 
 
-## Create an Azure Container Registry 
+# Create an Azure Container Registry 
 
 To create an Azure Container Registry, you first need a resource group. An Azure resource group is a logical container into which Azure resources are deployed and managed.
 
-Create a resource group with the [az group create][az-group-create] command. In the following example, a resource group named *supplier-app-resource-group* is created in the *westeurope* region:
+Create a resource group with the [az group create](https://docs.microsoft.com/en-us/cli/azure/group?view=azure-cli-latest#az-group-create) command. In the following example, a resource group named *supplier-app-resource-group* is created in the *westeurope* region:
 
 ```bash
 az group create --name supplier-app-resource-group --location westeurope  
 ```
-    ![azure-res-group](uploads/azure-res-group-18-11-23_974_704.png)
 
-Create an Azure Container Registry instance with the [az acr create][az-acr-create] command and provide your own registry name. The registry name must be unique within Azure, and contain 5-50 alphanumeric characters. In the rest of this document, supplierAppContainerRegistry is for the container registry name. The *Basic* SKU is a cost-optimized entry point for development purposes that provides a balance of storage and throughput.
+![azure-res-group](uploads/azure-res-group-18-11-23_974_704.png)
+
+Create an Azure Container Registry instance with the [az acr create](https://docs.microsoft.com/en-us/cli/azure/acr?view=azure-cli-latest#az-acr-create) command and provide your own registry name. The registry name must be unique within Azure, and contain 5-50 alphanumeric characters. In the rest of this document, supplierAppContainerRegistry is for the container registry name. The *Basic* SKU is a cost-optimized entry point for development purposes that provides a balance of storage and throughput.
 
 ```bash
 az acr create --resource-group supplier-app-resource-group --name supplierAppContainerRegistry --sku Basic
