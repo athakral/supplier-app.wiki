@@ -220,3 +220,5 @@ az acr create --resource-group supplier-app-resource-group --name supplierAppCon
 
 
 
+
+
