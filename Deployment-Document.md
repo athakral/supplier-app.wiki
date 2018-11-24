@@ -288,7 +288,7 @@ To return a list of images that have been pushed to your ACR instance, use the [
 $ az acr repository list --name supplierappcontainerregistry --output table
 ```
 
-![az-cr-list-images](uploads/az-cr-list-images-20-11-23_1599_805.png)
+![az-cr-list-images](uploads/az-cr-list-images-18-11-23_1599_805.png)
 
 
 
