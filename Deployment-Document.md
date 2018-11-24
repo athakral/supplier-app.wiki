@@ -119,7 +119,7 @@ $ echo "Ubuntu Release" ; lsb_release -rs; echo "Processor Architecture"; uname 
 1.  Run this command to download the latest version of Docker Compose:
 
     ```bash
-    sudo curl -L "https://github.com/docker/compose/releases/download/1.23.1/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+    $ sudo curl -L "https://github.com/docker/compose/releases/download/1.23.1/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
     ```
 
     > Use the latest Compose release number in the download command.
@@ -128,7 +128,7 @@ $ echo "Ubuntu Release" ; lsb_release -rs; echo "Processor Architecture"; uname 
 2.  Apply executable permissions to the binary:
 
     ```bash
-    sudo chmod +x /usr/local/bin/docker-compose
+    $ sudo chmod +x /usr/local/bin/docker-compose
     ```
 3.  Test the installation.
 
@@ -167,7 +167,7 @@ $ echo "Ubuntu Release" ; lsb_release -rs; echo "Processor Architecture"; uname 
 1. Modify your sources list:
 
     ```bash
-    sudo apt-get install apt-transport-https lsb-release software-properties-common -y
+    $ sudo apt-get install apt-transport-https lsb-release software-properties-common -y
     AZ_REPO=$(lsb_release -cs)
     echo "deb [arch=amd64] https://packages.microsoft.com/repos/azure-cli/ $AZ_REPO main" | \
         sudo tee /etc/apt/sources.list.d/azure-cli.list
@@ -176,7 +176,7 @@ $ echo "Ubuntu Release" ; lsb_release -rs; echo "Processor Architecture"; uname 
 2. Get the Microsoft signing key:
 
    ```bash
-   sudo apt-key --keyring /etc/apt/trusted.gpg.d/Microsoft.gpg adv \
+   $ sudo apt-key --keyring /etc/apt/trusted.gpg.d/Microsoft.gpg adv \
         --keyserver packages.microsoft.com \
         --recv-keys BC528686B50D79E339D3721CEB3E94ADBE1229CF
    ```
@@ -184,15 +184,15 @@ $ echo "Ubuntu Release" ; lsb_release -rs; echo "Processor Architecture"; uname 
 3. Install the CLI:
 
    ```bash
-   sudo apt-get update
-   sudo apt-get install azure-cli
+   $ sudo apt-get update
+   $ sudo apt-get install azure-cli
    ```
 
 
 4. Run the `login` command.
 
     ```bash
-    az login
+    $ az login
     ```
     Once login is successful you should see following in the command prompt
 
@@ -206,7 +206,7 @@ To create an Azure Container Registry, you first need a resource group. An Azure
 1. Create a resource group with the [az group create](https://docs.microsoft.com/en-us/cli/azure/group?view=azure-cli-latest#az-group-create) command. In the following example, a resource group named *supplier-app-resource-group* is created in the *westeurope* region: 
 
     ```bash
-    az group create --name supplier-app-resource-group --location westeurope  
+    $ az group create --name supplier-app-resource-group --location westeurope  
     ```
 
     ![azure-res-group](uploads/azure-res-group-18-11-23_974_704.png)
@@ -214,7 +214,7 @@ To create an Azure Container Registry, you first need a resource group. An Azure
 2. Create an Azure Container Registry instance with the [az acr create](https://docs.microsoft.com/en-us/cli/azure/acr?view=azure-cli-latest#az-acr-create) command and provide your own registry name. The registry name must be unique within Azure, and contain 5-50 alphanumeric characters. In the rest of this document, supplierAppContainerRegistry is the container registry name. The *Basic* SKU is a cost-optimized entry point for development purposes that provides a balance of storage and throughput.
 
     ```bash
-    az acr create --resource-group supplier-app-resource-group --name supplierAppContainerRegistry --sku Basic
+    $ az acr create --resource-group supplier-app-resource-group --name supplierAppContainerRegistry --sku Basic
     ```
     ![azure-container-registry](uploads/az-container-registry-18-11-23_974_704.png)
 
@@ -224,7 +224,7 @@ To create an Azure Container Registry, you first need a resource group. An Azure
 To use the ACR instance, you must first log in. Use the [az acr login](https://docs.microsoft.com/en-us/cli/azure/acr?view=azure-cli-latest#az-acr-login) command and provide the unique name given to the container registry in the previous step.
 
 ```bash
-az acr login --name supplierAppContainerRegistry 
+$ az acr login --name supplierAppContainerRegistry 
 ```
 
 ![azure-cr-login](uploads/az-cr-login-18-11-23_974_704.png)
@@ -244,7 +244,7 @@ To use the *supplier-app-api-i*, *supplier-app-ui-i* container images with ACR, 
 To get the login server address, use the [az acr list](https://docs.microsoft.com/en-us/cli/azure/acr?view=azure-cli-latest#az-acr-list) command and query for the *loginServer* as follows:
 
 ```bash
-az acr list --resource-group supplier-app-resource-group --query "[].{acrLoginServer:loginServer}" --output table
+$ az acr list --resource-group supplier-app-resource-group --query "[].{acrLoginServer:loginServer}" --output table
 ```
 
 ![az-cr-login-server](uploads/az-cr-login-server-18-11-23_1117_805.png)
@@ -252,8 +252,8 @@ az acr list --resource-group supplier-app-resource-group --query "[].{acrLoginSe
 Now, tag your local *supplier-app-api-i*, *supplier-app-ui-i* images with the *acrloginServer* address of the container registry. In this case the *acrloginServer* is supplierappcontainerregistry.azurecr.io.  To indicate the image version, add *:v1* to the end of the image name:
 
 ```bash
-docker tag supplier-app-api-i supplierappcontainerregistry.azurecr.io/supplier-app-api-i:v1 
-docker tag supplier-app-ui-i supplierappcontainerregistry.azurecr.io/supplier-app-ui-i:v1 
+$ docker tag supplier-app-api-i supplierappcontainerregistry.azurecr.io/supplier-app-api-i:v1 
+$ docker tag supplier-app-ui-i supplierappcontainerregistry.azurecr.io/supplier-app-ui-i:v1 
 ```
 To verify the tags are applied, run [docker images](https://docs.docker.com/engine/reference/commandline/images/) again. An image is tagged with the ACR instance address and a version number.
 
