@@ -149,7 +149,7 @@ $ echo "Ubuntu Release" ; lsb_release -rs; echo "Processor Architecture"; uname 
 2. Checkout the branch
 
     ```bash
-    $ git checkout -b docker-compose-modifications
+    $ git checkout -b moved-to-alpine 
 
     ```
 3. Run docker-compose
@@ -161,3 +161,62 @@ $ echo "Ubuntu Release" ; lsb_release -rs; echo "Processor Architecture"; uname 
     go to http://localhost:3200/login and you should see following up and running
 
     ![localhost-3200](uploads/localhost-3200.png)
+
+# Install Azure cli (az) and login into azure 
+
+1. Modify your sources list:
+
+    ```bash
+    sudo apt-get install apt-transport-https lsb-release software-properties-common -y
+    AZ_REPO=$(lsb_release -cs)
+    echo "deb [arch=amd64] https://packages.microsoft.com/repos/azure-cli/ $AZ_REPO main" | \
+        sudo tee /etc/apt/sources.list.d/azure-cli.list
+    ```
+
+2. Get the Microsoft signing key:
+
+   ```bash
+   sudo apt-key --keyring /etc/apt/trusted.gpg.d/Microsoft.gpg adv \
+        --keyserver packages.microsoft.com \
+        --recv-keys BC528686B50D79E339D3721CEB3E94ADBE1229CF
+   ```
+
+3. Install the CLI:
+
+   ```bash
+   sudo apt-get update
+   sudo apt-get install azure-cli
+   ```
+
+
+4. Run the `login` command.
+
+    ```bash
+    az login
+    ```
+    Once login is successful you should see following in the command prompt
+
+    ![azure-login](uploads/azure-login-18-11-23_974_704.png)
+
+
+## Create an Azure Container Registry 
+
+To create an Azure Container Registry, you first need a resource group. An Azure resource group is a logical container into which Azure resources are deployed and managed.
+
+Create a resource group with the [az group create][az-group-create] command. In the following example, a resource group named *supplier-app-resource-group* is created in the *westeurope* region:
+
+```bash
+az group create --name supplier-app-resource-group --location westeurope  
+```
+    ![azure-res-group](uploads/azure-res-group-18-11-23_974_704.png)
+
+Create an Azure Container Registry instance with the [az acr create][az-acr-create] command and provide your own registry name. The registry name must be unique within Azure, and contain 5-50 alphanumeric characters. In the rest of this document, supplierAppContainerRegistry is for the container registry name. The *Basic* SKU is a cost-optimized entry point for development purposes that provides a balance of storage and throughput.
+
+```bash
+az acr create --resource-group supplier-app-resource-group --name supplierAppContainerRegistry --sku Basic
+```
+  ![azure-container-registry](uploads/az-container-registry-18-11-23_974_704.png)
+
+
+
+
