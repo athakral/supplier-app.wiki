@@ -262,3 +262,194 @@ $ docker images
 ```
 
 ![docker-images-post-tag](uploads/docker-images-post-tag-18-11-23_1599_805.png)
+
+## Login to Azure container registry 
+
+```bash
+$ az acr login --name supplierappcontainerregistry
+```
+
+## Push images to registry
+
+You can now push the *supplier-app-api-i*, *supplier-app-ui-i* images to your ACR instance. Use [docker push](https://docs.docker.com/engine/reference/commandline/push/) and provide *supplierappcontainerregistry.azurecr.io* address for the image name as follows:
+
+```bash
+$ docker push supplierappcontainerregistry.azurecr.io/supplier-app-api-i:v1
+$ docker push supplierappcontainerregistry.azurecr.io/supplier-app-ui-i:v1
+```
+
+![az-cr-push-images](uploads/az-cr-push-images-18-11-23_1599_805.png)
+
+## List images in registry
+
+To return a list of images that have been pushed to your ACR instance, use the [az acr repository list](https://docs.microsoft.com/en-us/cli/azure/acr/repository?view=azure-cli-latest#az-acr-repository-list) command. Provide your *supplierappcontainerregistry* as follows:
+
+```bash
+$ az acr repository list --name supplierappcontainerregistry --output table
+```
+
+![az-cr-list-images](uploads/az-cr-list-images-20-11-23_1599_805.png)
+
+
+
+## Create a service principal
+
+To allow an AKS cluster to interact with other Azure resources, an Azure Active Directory service principal is used. This service principal can be automatically created by the Azure CLI or portal, or you can pre-create one and assign additional permissions. 
+
+Create a service principal using the [az ad sp create-for-rbac](https://docs.microsoft.com/en-us/cli/azure/ad/sp?view=azure-cli-latest#az-ad-sp-create-for-rbac) command. The `--skip-assignment` parameter limits any additional permissions from being assigned.
+
+```bash
+$ az ad sp create-for-rbac --skip-assignment
+```
+
+The output is similar to the following example:
+
+![az-create-service-p](uploads/az-create-service-p-18-11-23_1599_805.png)
+
+
+Make a note of the *appId* and *password*. These values are used in the following steps.
+
+
+## Configure ACR authentication
+
+To access images stored in ACR, you must grant the AKS service principal the correct rights to pull images from ACR.
+
+First, get the ACR resource ID using [az acr show](https://docs.microsoft.com/en-us/cli/azure/acr?view=azure-cli-latest#az-acr-show). Use *supplier-app-resource-group* as resource group name and *supplierAppContainerRegistry* as ACR name.
+
+```azurecli
+$ az acr show --resource-group supplier-app-resource-group --name supplierAppContainerRegistry --query "id" --output tsv
+```
+
+![az-query-resource](uploads/az-query-resource-id-18-11-24_1599_805.png)
+
+To grant the correct access for the AKS cluster to use images stored in ACR, create a role assignment using the [az role assignment create](https://docs.microsoft.com/en-us/cli/azure/role/assignment?view=azure-cli-latest#az-role-assignment-create) command. Replace `<appId`> and `<acrId>` with the values gathered in the previous two steps.
+
+```bash
+$ az role assignment create --assignee <appId> --scope <acrId> --role Reader
+```
+
+for example in this case
+
+```bash
+$ az role assignment create --assignee 10a7417e-646e-466a-9c8c-f0d181f858c0 --scope /subscriptions/e5ded6d3-dbc4-46f5-a752-46f23d053e6b/resourceGroups/supplier-app-resource-group/providers/Microsoft.ContainerRegistry/registries/supplierAppContainerRegistry --role Reader
+```
+
+![as-role-assignment](uploads/az-role-assignment-create-18-11-24_1599_805.png)
+
+
+## Create a Kubernetes cluster
+
+AKS clusters can use Kubernetes role-based access controls (RBAC). These controls let you define access to resources based on roles assigned to users. Permissions can be combined if a user is assigned multiple roles, and permissions can be scoped to either a single namespace or across the whole cluster. Kubernetes RBAC is currently in preview for AKS clusters. By default, the Azure CLI automatically enables RBAC when you create an AKS cluster.
+
+Create an AKS cluster using [az aks create](https://docs.microsoft.com/en-us/cli/azure/aks?view=azure-cli-latest#az-aks-create). The following example creates a cluster named *supplier-app-aks-cluster* in the resource group named *supplier-app-resource-group*. Provide your own `<appId>` and `<password>` from the previous step where the service principal was created.
+
+```azurecli
+$ az aks create \
+    --resource-group supplier-app-resource-group\
+    --name supplier-app-aks-cluster\
+    --node-count 1 \
+    --service-principal <appId> \
+    --client-secret <password> \
+    --generate-ssh-keys
+```
+
+For example in this case
+
+```bash
+$ az aks create \
+    --resource-group supplier-app-resource-group\
+    --name supplier-app-aks-cluster\
+    --node-count 1 \
+    --service-principal 10a7417e-646e-466a-9c8c-f0d181f858c0 \
+    --client-secret ecdaacfa-f968-4396-8db7-f453c5b2aad0 \
+    --generate-ssh-keys
+```
+
+This will take some time to execute. The output would be like following
+
+```bash
+
+{
+  "aadProfile": null,
+  "addonProfiles": null,
+  "agentPoolProfiles": [
+    {
+      "count": 1,
+      "maxPods": 110,
+      "name": "nodepool1",
+      "osDiskSizeGb": 30,
+      "osType": "Linux",
+      "storageProfile": "ManagedDisks",
+      "vmSize": "Standard_DS2_v2",
+      "vnetSubnetId": null
+    }
+  ],
+  "dnsPrefix": "supplier-a-supplier-app-res-e5ded6",
+  "enableRbac": true,
+  "fqdn": "supplier-a-supplier-app-res-e5ded6-539d6c7a.hcp.westeurope.azmk8s.io",
+  "id": "/subscriptions/e5ded6d3-dbc4-46f5-a752-46f23d053e6b/resourcegroups/supplier-app-resource-group/providers/Microsoft.ContainerService/managedClusters/supplier-app-aks-cluster",
+  "kubernetesVersion": "1.9.11",
+  "linuxProfile": {
+    "adminUsername": "azureuser",
+    "ssh": {
+      "publicKeys": [
+        {
+          "keyData": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCjtXxHM1jvf8lkKq4+BgvCgvk8btmVYVFlfbdqkj+hR4qkXFwqmfnc7A9CKhS19Im7jEP4Qfx3+RT/Y+lQSsFGBNBmcThc0//IBLF70soKTBSuhApbxKbB5Y+AkW2ySGmbLSty8Ltxa0XIZcOx7tXmDLN2T4EKtk4c1A0QSJLMu+ZpAvzkwu2G4lE7QkcEso1/JW5eSArSMk4EI/EY/nBNtjSlzpoK/2ULV1g9313Hd7A3zHy/q+197Z6ulDFSY62ARTIFiwQ0Rnj/gn5jiEH5B3WpPDsJV0cimK+UmWlRdtPxfK4D4XlYwkKH3fBejp8r6oT6q9unVDt3dciBKuOn a@thakral.in\n"
+        }
+      ]
+    }
+  },
+  "location": "westeurope",
+  "name": "supplier-app-aks-cluster",
+  "networkProfile": {
+    "dnsServiceIp": "10.0.0.10",
+    "dockerBridgeCidr": "172.17.0.1/16",
+    "networkPlugin": "kubenet",
+    "networkPolicy": null,
+    "podCidr": "10.244.0.0/16",
+    "serviceCidr": "10.0.0.0/16"
+  },
+  "nodeResourceGroup": "MC_supplier-app-resource-group_supplier-app-aks-cluster_westeurope",
+  "provisioningState": "Succeeded",
+  "resourceGroup": "supplier-app-resource-group",
+  "servicePrincipalProfile": {
+    "clientId": "10a7417e-646e-466a-9c8c-f0d181f858c0",
+    "secret": null
+  },
+  "tags": null,
+  "type": "Microsoft.ContainerService/ManagedClusters"
+}
+
+```
+
+
+
+## Install the Kubernetes CLI
+
+To connect to the Kubernetes cluster from your local computer, you use [kubectl](https://kubernetes.io/docs/reference/kubectl/), the Kubernetes command-line client.
+
+```bash
+$ az aks install-cli
+```
+
+You might have to put sudo in front of the above command, It is 54 mb file. So, it might take some time. 
+
+![az-kube-ctl-install](uploads/az-kube-ctl-install-18-11-24_1599_805.png)
+
+## Connect to cluster using kubectl
+
+To configure `kubectl` to connect to your Kubernetes cluster, use [az aks get-credentials](https://docs.microsoft.com/en-us/cli/azure/aks?view=azure-cli-latest#az-aks-get-credentials). The following example gets credentials for the AKS cluster name *supplier-app-aks-cluster* in the *supplier-app-resource-group*:
+
+```bash
+$ az aks get-credentials --resource-group supplier-app-resource-group --name supplier-app-aks-cluster 
+```
+
+![az-kube-get-cred](uploads/az-kube-get-cred-18-11-24_1599_805.png)
+
+To verify the connection to your cluster, run the [kubectl get nodes](https://kubernetes.io/docs/reference/generated/kubectl/kubectl-commands#get) command:
+
+```
+$ kubectl get nodes
+```
+
+![az-kube-get-nodes](uploads/az-kube-get-nodes-18-11-24_1599_805.png)
