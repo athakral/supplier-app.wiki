@@ -211,15 +211,54 @@ To create an Azure Container Registry, you first need a resource group. An Azure
 
     ![azure-res-group](uploads/azure-res-group-18-11-23_974_704.png)
 
-2. Create an Azure Container Registry instance with the [az acr create](https://docs.microsoft.com/en-us/cli/azure/acr?view=azure-cli-latest#az-acr-create) command and provide your own registry name. The registry name must be unique within Azure, and contain 5-50 alphanumeric characters. In the rest of this document, supplierAppContainerRegistry is for the container registry name. The *Basic* SKU is a cost-optimized entry point for development purposes that provides a balance of storage and throughput.
+2. Create an Azure Container Registry instance with the [az acr create](https://docs.microsoft.com/en-us/cli/azure/acr?view=azure-cli-latest#az-acr-create) command and provide your own registry name. The registry name must be unique within Azure, and contain 5-50 alphanumeric characters. In the rest of this document, supplierAppContainerRegistry is the container registry name. The *Basic* SKU is a cost-optimized entry point for development purposes that provides a balance of storage and throughput.
 
     ```bash
     az acr create --resource-group supplier-app-resource-group --name supplierAppContainerRegistry --sku Basic
     ```
-      ![azure-container-registry](uploads/az-container-registry-18-11-23_974_704.png)
+    ![azure-container-registry](uploads/az-container-registry-18-11-23_974_704.png)
 
 
+## Log in to the container registry
 
+To use the ACR instance, you must first log in. Use the [az acr login](https://docs.microsoft.com/en-us/cli/azure/acr?view=azure-cli-latest#az-acr-login) command and provide the unique name given to the container registry in the previous step.
 
+```bash
+az acr login --name supplierAppContainerRegistry 
+```
 
+![azure-cr-login](uploads/az-cr-login-18-11-23_974_704.png)
 
+## Tag a container image
+
+To see a list of your current local images, use the [docker images](https://docs.docker.com/engine/reference/commandline/images/) command:
+
+```bash
+$ docker images
+```
+
+![docker-images](uploads/docker-images-18-11-23_1081_704.png)
+
+To use the *supplier-app-api-i*, *supplier-app-ui-i* container images with ACR, the image needs to be tagged with the login server address of your registry. This tag is used for routing when pushing container images to an image registry.
+
+To get the login server address, use the [az acr list](https://docs.microsoft.com/en-us/cli/azure/acr?view=azure-cli-latest#az-acr-list) command and query for the *loginServer* as follows:
+
+```bash
+az acr list --resource-group supplier-app-resource-group --query "[].{acrLoginServer:loginServer}" --output table
+```
+
+![az-cr-login-server](uploads/az-cr-login-server-18-11-23_1117_805.png)
+
+Now, tag your local *supplier-app-api-i*, *supplier-app-ui-i* images with the *acrloginServer* address of the container registry. In this case the *acrloginServer* is supplierappcontainerregistry.azurecr.io.  To indicate the image version, add *:v1* to the end of the image name:
+
+```bash
+docker tag supplier-app-api-i supplierappcontainerregistry.azurecr.io/supplier-app-api-i:v1 
+docker tag supplier-app-ui-i supplierappcontainerregistry.azurecr.io/supplier-app-ui-i:v1 
+```
+To verify the tags are applied, run [docker images](https://docs.docker.com/engine/reference/commandline/images/) again. An image is tagged with the ACR instance address and a version number.
+
+```bash
+$ docker images
+```
+
+![docker-images-post-tag](uploads/docker-images-post-tag-18-11-23_1599_805.png)
