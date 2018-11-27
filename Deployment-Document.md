@@ -137,32 +137,6 @@ The following steps would install docker, docker-compose, az (Azure CLI), Kubern
     $ docker-compose --version
     ```
 
-
-
-#  Test multi-container deployment on local machine
-
-1. Clone application's source code
-
-    ```bash
-    $ git clone git@gitlab.com:awesome-dj/supplier-app.git
-
-    ```
-2. Checkout the branch
-
-    ```bash
-    $ git checkout -b moved-to-alpine 
-
-    ```
-3. Run docker-compose
-
-    ```bash
-    $ docker-compse up
-
-    ```
-    go to http://localhost:3200/login and you should see following up and running
-
-    ![localhost-3200](uploads/localhost-3200.png)
-
 # Install Azure cli (az) and login into azure 
 
 1. Modify your sources list:
@@ -199,12 +173,11 @@ The following steps would install docker, docker-compose, az (Azure CLI), Kubern
 
     ![azure-login](uploads/azure-login-18-11-23_974_704.png)
 
+# Create a resource group
 
-# Create an Azure Container Registry 
+Before we create anything in Azure, you first need a resource group. An Azure resource group is a logical container into which Azure resources are deployed and managed.
 
-To create an Azure Container Registry, you first need a resource group. An Azure resource group is a logical container into which Azure resources are deployed and managed.
-
-1. Create a resource group with the [az group create](https://docs.microsoft.com/en-us/cli/azure/group?view=azure-cli-latest#az-group-create) command. In the following example, a resource group named *supplier-app-resource-group* is created in the *westeurope* region: 
+Create a resource group with the [az group create](https://docs.microsoft.com/en-us/cli/azure/group?view=azure-cli-latest#az-group-create) command. In the following example, a resource group named *supplier-app-resource-group* is created in the *westeurope* region: 
 
     ```bash
     $ az group create --name supplier-app-resource-group --location westeurope  
@@ -212,7 +185,88 @@ To create an Azure Container Registry, you first need a resource group. An Azure
 
     ![azure-res-group](uploads/azure-res-group-18-11-23_974_704.png)
 
-2. Create an Azure Container Registry instance with the [az acr create](https://docs.microsoft.com/en-us/cli/azure/acr?view=azure-cli-latest#az-acr-create) command and provide your own registry name. The registry name must be unique within Azure, and contain 5-50 alphanumeric characters. In the rest of this document, supplierAppContainerRegistry is the container registry name. The *Basic* SKU is a cost-optimized entry point for development purposes that provides a balance of storage and throughput.
+# Create production cosmosdb of mongodb kind
+
+Create a file called `createCosmosMongoDb.sh`, change the value of resource group, location and accountName
+
+
+```bash 
+#!/bin/bash
+
+# Set variables for the new MongoDB API account, database, and collection
+resourceGroupName='supplier-app-resource-group'
+location='westeurope'
+accountName='supplier-app-db'
+
+
+# Create a resource group
+az group create \
+    --name $resourceGroupName \
+    --location $location
+
+
+# Create a MongoDB API Cosmos DB account with session consistency and multi-master enabled
+az cosmosdb create \
+    --resource-group $resourceGroupName \
+    --name $accountName \
+    --kind MongoDB \
+    --locations "westeurope"=0 \
+    --default-consistency-level "Session" \
+    --enable-multiple-write-locations true
+
+
+# Get the connection string for MongoDB API account
+az cosmosdb list-connection-strings \
+	--name $accountName \
+	--resource-group $resourceGroupName
+```
+
+Run the file with following command
+
+```bash
+$ ./createCosmosMongoDb.sh
+```
+It will take sometime to setup the database and return the connection string.
+
+The output of the command would be something like following 
+
+
+![cosmos-db-create](uploads/cosmos-db-create-18-11-27_1523_790.png)
+
+Save the value of connectionString variable, we will be updating that in production.js in next steps
+
+
+
+#  Test multi-container deployment on local machine
+
+1. Clone application's source code
+
+    ```bash
+    $ git clone git@gitlab.com:awesome-dj/supplier-app.git
+
+    ```
+2. Checkout and create a release the branch
+
+    ```bash
+    $ git checkout -b release-somedate
+
+    ```
+3. Edit Production.js and update the connection string, with the value of the output we got in the last step.
+
+4. Run docker-compose
+
+    ```bash
+    $ docker-compse up
+
+    ```
+    go to http://localhost:3200/login and you should see following up and running
+
+    ![localhost-3200](uploads/localhost-3200.png)
+
+
+# Create an Azure Container Registry 
+
+Create an Azure Container Registry instance with the [az acr create](https://docs.microsoft.com/en-us/cli/azure/acr?view=azure-cli-latest#az-acr-create) command and provide your own registry name. The registry name must be unique within Azure, and contain 5-50 alphanumeric characters. In the rest of this document, supplierAppContainerRegistry is the container registry name. The *Basic* SKU is a cost-optimized entry point for development purposes that provides a balance of storage and throughput.
 
     ```bash
     $ az acr create --resource-group supplier-app-resource-group --name supplierAppContainerRegistry --sku Basic
@@ -693,6 +747,7 @@ Create the ingress resource using the `kubectl apply -f supplier-app-ingress.yam
 $ kubectl apply -f supplier-app-ingress.yaml
 ```
 
-
-
 ![supplier-app-https-azure](uploads/supplier-app-https-azure.png) 
+
+
+
