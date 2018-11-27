@@ -469,20 +469,7 @@ The Kubernetes objects are created within the cluster, as shown in the following
 
 ![az-kube-apply](uploads/az-kube-apply-18-11-24_1599_805.png)
 
-
-## Test the application
-
-A [Kubernetes service](https://kubernetes.io/docs/concepts/services-networking/service/) is created which exposes the application to the internet. This process can take a few minutes. To monitor progress, use the [kubectl get service](https://kubernetes.io/docs/reference/generated/kubectl/kubectl-commands#get) command with the `--watch` argument:
-
-```bash
-kubectl get service supplier-app-ui --watch
-```
-
-The *EXTERNAL-IP* for the *azure-vote-front* service initially appears as *pending*, as shown in the following example:
-
-When the *EXTERNAL-IP* address changes from *pending* to an actual public IP address, use `CTRL-C` to stop the kubectl watch process. The following example shows a public IP address is now assigned:
-
-![az-kube-apply](uploads/az-kube-apply-18-11-24_1599_805.png)
+Both applications(ui and api) are now running on your Kubernetes cluster, however they're configured with a service of type `ClusterIP`. As such, the applications aren't accessible from the internet. To make them publicly available, we have to add an ingress controller and route it to the applications.
 
 
 
@@ -629,3 +616,83 @@ $ kubectl apply -f cluster-issuer.yaml
 ```
 
 ![kubectl-cluster-issuer](uploads/kubectl-cluster-issuer-18-11-26_1523_790.png) 
+
+
+
+## Create a certificate object
+
+Create the certificate resource, such as `certificates.yaml`, with the following example manifest. Update the *dnsNames* and *domains* to the DNS name you created in a previous step. In this example the dnsNames and domains are supplier-app.motvis.com
+
+```yaml
+apiVersion: certmanager.k8s.io/v1alpha1
+kind: Certificate
+metadata:
+  name: supplier-app-certificate 
+spec:
+  secretName: supplier-app-certificate
+  dnsNames:
+  - supplier-app.motvis.com
+  acme:
+    config:
+    - http01:
+        ingressClass: nginx
+      domains:
+      - supplier-app.motvis.com
+  issuerRef:
+    name: letsencrypt-prod
+    kind: ClusterIssuer
+```
+
+To create the certificate resource, use the `kubectl apply -f certificates.yaml` command.
+
+```
+$ kubectl apply -f certificates.yaml
+```
+
+![kubectl-certificate](uploads/kubectl-certificate-18-11-26_1523_790.png) 
+
+
+
+## Create an ingress route
+
+In the following example, traffic to the address `https://supplier-app.motvis.com` is routed to the service named `supplier-app-ui`. Traffic to the address `https://supplier-app.motvis.com/api` is routed to the `supplier-app-api` service. 
+
+Create a file named `supplier-app-ingress.yaml` and copy in the following example YAML.
+
+```yaml
+apiVersion: extensions/v1beta1
+kind: Ingress
+metadata:
+  name: supplier-app-ingress
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    certmanager.k8s.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/rewrite-target: /
+spec:
+  tls:
+  - hosts:
+    - supplier-app.motvis.com
+    secretName: supplier-app-certificate 
+  rules:
+  - host: supplier-app.motvis.com
+    http:
+      paths:
+      - path: /
+        backend:
+          serviceName: supplier-app-ui
+          servicePort: 3200
+      - path: /api
+        backend:
+          serviceName: supplier-app-api
+          servicePort: 3100
+```
+
+Create the ingress resource using the `kubectl apply -f supplier-app-ingress.yaml` command.
+
+```bash
+$ kubectl apply -f supplier-app-ingress.yaml
+```
+
+
+
+![supplier-app-https-azure](uploads/supplier-app-https-azure.png) 
