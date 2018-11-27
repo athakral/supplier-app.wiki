@@ -7,6 +7,7 @@ $ echo "Ubuntu Release" ; lsb_release -rs; echo "Processor Architecture"; uname 
 ```
 ![os-check](uploads/os-check-18-11-22_974_704.png)
 
+The following steps would install docker, docker-compose, az (Azure CLI), Kubernetes CLI, and helm
 
 
 # Install and verify docker 
@@ -453,3 +454,178 @@ $ kubectl get nodes
 ```
 
 ![az-kube-get-nodes](uploads/az-kube-get-nodes-18-11-24_1599_805.png)
+
+
+
+## Deploy the application
+
+To deploy your application, use the [kubectl apply](https://kubernetes.io/docs/reference/generated/kubectl/kubectl-commands#apply) command. This command parses the manifest file and creates the defined Kubernetes objects. Specify the sample manifest file, as shown in the following example:
+
+```bash
+$ kubectl apply -f ./kubernetes-manifest.yml
+```
+
+The Kubernetes objects are created within the cluster, as shown in the following example:
+
+![az-kube-apply](uploads/az-kube-apply-18-11-24_1599_805.png)
+
+
+## Test the application
+
+A [Kubernetes service](https://kubernetes.io/docs/concepts/services-networking/service/) is created which exposes the application to the internet. This process can take a few minutes. To monitor progress, use the [kubectl get service](https://kubernetes.io/docs/reference/generated/kubectl/kubectl-commands#get) command with the `--watch` argument:
+
+```bash
+kubectl get service supplier-app-ui --watch
+```
+
+The *EXTERNAL-IP* for the *azure-vote-front* service initially appears as *pending*, as shown in the following example:
+
+When the *EXTERNAL-IP* address changes from *pending* to an actual public IP address, use `CTRL-C` to stop the kubectl watch process. The following example shows a public IP address is now assigned:
+
+![az-kube-apply](uploads/az-kube-apply-18-11-24_1599_805.png)
+
+
+
+## Install Helm From Script
+
+Helm has an installer script that will automatically grab the latest version
+of the Helm client and [install it locally](https://raw.githubusercontent.com/helm/helm/master/scripts/get).
+
+You can fetch that script, and then execute it locally. It's well documented so
+that you can read through it and understand what it is doing before you run it.
+
+```bash
+$ curl https://raw.githubusercontent.com/helm/helm/master/scripts/get > get_helm.sh
+$ chmod 700 get_helm.sh
+$ ./get_helm.sh
+```
+
+## Create a service account
+
+Before you can deploy Helm in an RBAC-enabled AKS cluster, you need a service account and role binding for the Tiller service. For more information on securing Helm / Tiller in an RBAC enabled cluster, see [Tiller, Namespaces, and RBAC][tiller-rbac]. If your AKS cluster is not RBAC enabled, skip this step.
+
+Create a file named `helm-rbac.yaml` and copy in the following YAML:
+
+```yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: tiller
+  namespace: kube-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: tiller
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-admin
+subjects:
+  - kind: ServiceAccount
+    name: tiller
+    namespace: kube-system
+```
+
+Create the service account and role binding with the `kubectl apply` command:
+
+```bash
+$ kubectl apply -f helm-rbac.yaml
+```
+
+
+
+## Setup Helm 
+
+Run following command to setup helm
+
+
+```bash
+helm init --service-account tiller --upgrade
+helm repo update
+```
+
+
+## Create an ingress controller
+
+To create the ingress controller, use `Helm` to install *nginx-ingress*. 
+
+```bash
+helm install stable/nginx-ingress
+```
+
+![az-nginx-helm](uploads/az-helm-nginx-18-11-26_1523_790.png)
+
+
+## Get the public ip address of nginx
+
+Use the external-ip out of the output of the following command
+
+```bash
+$ kubectl get service -l app=nginx-ingress
+```
+
+![az-kubectt-external](uploads/az-kubectl-external-ip-18-11-26_1523_790.png) 
+
+## Configure a DNS name label
+
+Following step will make nginx's 404 page accessible with a domain name like supplier-app.westeurope.cloudapp.azure.com
+
+```bash
+#!/bin/bash
+
+# Public IP address of your ingress controller
+IP="104.40.245.202"
+
+# Name to associate with public IP address
+DNSNAME="supplier-app"
+
+# Get the resource-id of the public ip
+PUBLICIPID=$(az network public-ip list --query "[?ipAddress!=null]|[?contains(ipAddress, '$IP')].[id]" --output tsv)
+
+# Update public ip address with DNS name
+az network public-ip update --ids $PUBLICIPID --dns-name $DNSNAME
+```
+
+Configure the dns by providing A record in your domain name registrar's name servers.
+
+
+## Install cert-manager
+
+To install the cert-manager controller in an RBAC-enabled cluster, use the following `helm install` command:
+
+```bash
+$ helm install stable/cert-manager \
+    --namespace kube-system \
+    --set ingressShim.defaultIssuerName=letsencrypt-prod\
+    --set ingressShim.defaultIssuerKind=ClusterIssuer
+```
+
+
+![az-helm-cert-manager](uploads/az-helm-cert-manager-18-11-26_1523_790.png) 
+
+## Create a CA cluster issuer
+
+Save the following yaml as a file, such as `cluster-issuer.yaml`.Update the email address with a valid address from your organization:
+
+```yaml
+apiVersion: certmanager.k8s.io/v1alpha1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-prod
+spec:
+  acme:
+    server: https://acme-v02.api.letsencrypt.org/directory
+    email: a@thakral.in 
+    privateKeySecretRef:
+      name: letsencrypt-prod
+    http01: {}
+```
+
+To create the issuer, use the `kubectl apply -f cluster-issuer.yaml` command.
+
+```bash
+$ kubectl apply -f cluster-issuer.yaml
+```
+
+![kubectl-cluster-issuer](uploads/kubectl-cluster-issuer-18-11-26_1523_790.png) 
